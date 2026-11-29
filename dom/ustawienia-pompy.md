@@ -1330,6 +1330,22 @@ wcześniej podbił nastawę** — odwołanie przy martwej pogodzie zostawiało
 okna: podbicie na zawsze. Teraz automat, który sam podbił, a stracił
 prognozę, wraca do bazowej („brak prognozy — wracam do bazowej").
 
+### 29.11.2026, 9:06 — nowy panel stanął przed otwarciem portu
+
+Po rozpakowaniu paczki z przyciskiem zadanie uruchomiło panel o 09:06:34:
+w `panel.log` jest linijka startu, ale nie ma „Panel pompy: …", którą
+panel wypisuje zaraz po zajęciu portu. Między jednym a drugim są tylko
+odczyty dwóch małych plików i definicje funkcji — w kodzie nie ma tu na
+co czekać. Ręczny start z instalatora chwilę później przeszedł od razu.
+Najbardziej prawdopodobne: antywirus wstrzymał świeżo podmieniony program
+w chwili otwierania portu sieciowego (pierwsze uruchomienie po
+aktualizacji). Instalator to obsłużył; jeśli powtórzy się przy zwykłym
+logowaniu, to już nie jest „pierwsze uruchomienie" i trzeba szukać dalej.
+
+Przy okazji: **komputer dostał nowy adres, 192.168.88.20** (wcześniej .24,
+jeszcze wcześniej .14). Zakładka w telefonie przestała działać po raz
+kolejny — rezerwacja DHCP w routerze jest coraz bardziej potrzebna.
+
 ## Do zrobienia
 
 - [ ] **Przed sezonem (wrzesień):** podnieść nastawę pokojową z 15,3 °C (ustawienie
