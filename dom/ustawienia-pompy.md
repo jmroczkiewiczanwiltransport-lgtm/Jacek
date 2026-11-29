@@ -1392,6 +1392,31 @@ gnieździe zapytania, żeby martwe połączenie nie trzymało wątku na zawsze.
 Przy okazji: `przypomnienia.py` sypał ostrzeżeniem o `'\;'` (Python 3.15
 ostrzega o nieznanych ucieczkach) — poprawione bez zmiany działania.
 
+### 29.11.2026, 11:00 — PRZYCZYNA zawieszeń strony: parsowanie całego CSV co zapytanie
+
+Strażnik z etapami i stosami wątków wreszcie pokazał, na czym stoi
+`/api/stan`: sześć wątków zapytań naraz w `_historia_z_pliku`
+i `_zuzycie_z_licznika`, a obok przeczesywanie sieci na 254 wątkach.
+Każde odświeżenie strony czytało i parsowało **cały** `dane-pompy.csv`,
+dwa razy. W październiku plik był mały, 29.11 miał 2,4 MB i 5500 wierszy
+po 130 kolumn — i rósł co dzień, stąd zawieszenia coraz częstsze.
+
+Odtworzone na pliku tej wielkości: jedno zapytanie 0,28 s, **osiem naraz
+po 7,5–8 s każde** — wątki bijące się o jeden procesor Pythona są wolniejsze
+niż te same zapytania po kolei. Na wolniejszym komputerze, z Pythonem 3.15
+i przeczesywaniem sieci w tle, wychodziło ponad cierpliwość przeglądarki;
+ta ponawiała, wątków przybywało, panel nie wstawał. Wszystkie wcześniejsze
+tropy — antywirus, 10053, „zawieszony proces" — były objawami tego samego.
+
+Naprawa: `_z_pamieci` — wynik przeliczenia pliku liczy jeden wątek naraz,
+reszta czeka na gotowy, a trzymamy go, dopóki plik się nie zmieni (zapis co
+5 minut), najdłużej 10 minut. Osiem zapytań naraz: **2–12 ms**. Do tego
+przeczesywanie sieci partiami po 32 wątki zamiast 254 naraz.
+
+Lekcja na przyszłość: test na atrapie z pustą historią nie mógł tego złapać.
+Testy obciążeniowe trzeba robić na pliku o rozmiarze z produkcji —
+`dom/testy` tego jeszcze nie robią.
+
 ## Do zrobienia
 
 - [ ] **Przed sezonem (wrzesień):** podnieść nastawę pokojową z 15,3 °C (ustawienie

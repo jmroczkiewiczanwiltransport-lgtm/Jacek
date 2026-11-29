@@ -312,11 +312,17 @@ def znajdz_sterownik(wzor_url, siec=None, limit=0.6, mow=False):
                 with zamek:
                     otwarte.append(adres)
 
-    watki = [threading.Thread(target=puknij, args=(n,)) for n in range(1, 255)]
-    for w in watki:
-        w.start()
-    for w in watki:
-        w.join()
+    # Partiami po 32, nie 254 wątki naraz. 29.11 przeczesywanie sieci trwało
+    # akurat wtedy, gdy strona prosiła o dane — dwieście kilkadziesiąt wątków
+    # dokładało się do kolejki po procesor i zapytania strony nie kończyły się.
+    numery = list(range(1, 255))
+    for poczatek_partii in range(0, len(numery), 32):
+        watki = [threading.Thread(target=puknij, args=(n,), daemon=True)
+                 for n in numery[poczatek_partii:poczatek_partii + 32]]
+        for w in watki:
+            w.start()
+        for w in watki:
+            w.join()
 
     zlozenie = (lambda a: f'http://{a}:{port}{sciezka}' if port != 80
                 else f'http://{a}{sciezka}')
@@ -699,6 +705,39 @@ def _dopisz_odczyt(plik, zmienne, opisy):
             if nowy:
                 f.write(';'.join(['czas'] + [opisy.get(n, [n])[0] for n in kolumny]) + '\n')
             f.write(';'.join(wiersz) + '\n')
+
+
+_PAMIEC_PLIKOW = {}
+_ZAMEK_PAMIECI_PLIKOW = threading.Lock()
+
+
+def _z_pamieci(funkcja, plik, waznosc_s=600):
+    """Wynik przeliczenia pliku — liczony raz na zmianę pliku, nie co zapytanie.
+
+    Do 29.11 każde odświeżenie strony czytało i parsowało CAŁE dane-pompy.csv,
+    dwa razy. W październiku plik był mały; pod koniec listopada miał 2,4 MB
+    i 5500 wierszy po 130 kolumn. Jedno zapytanie trwało ćwierć sekundy, ale
+    osiem naraz (karty, telefon, ponowienia przeglądarki) — po 8 sekund każde,
+    bo wątki biły się o jeden procesor Pythona. Na wolniejszym komputerze
+    przekraczało to cierpliwość przeglądarki, ta ponawiała, wątków przybywało
+    i panel już nie wstawał: strona wisiała, choć wszystko inne pracowało.
+
+    Teraz liczy jeden wątek naraz, reszta czeka na gotowy wynik, a wynik
+    trzymamy, dopóki plik się nie zmieni (zapis jest co 5 minut) — najdłużej
+    10 minut, bo „ostatnia doba" i „od północy" zależą też od zegara."""
+    try:
+        st = os.stat(plik)
+        wersja = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        wersja = None
+    klucz = (funkcja.__name__, plik)
+    with _ZAMEK_PAMIECI_PLIKOW:
+        wpis = _PAMIEC_PLIKOW.get(klucz)
+        if wpis and wpis[0] == wersja and time.time() - wpis[2] < waznosc_s:
+            return wpis[1]
+        wynik = funkcja(plik)
+        _PAMIEC_PLIKOW[klucz] = (wersja, wynik, time.time())
+        return wynik
 
 
 def _historia_z_pliku(plik, godzin=24):
@@ -1602,9 +1641,9 @@ def panel(argumenty):
                     odpowiedz.setdefault('blad', f'Falownik nie odpowiada: {powod}')
 
             etap('historia')
-            odpowiedz['historia'] = _historia_z_pliku(plik_danych)
+            odpowiedz['historia'] = _z_pamieci(_historia_z_pliku, plik_danych)
             etap('zużycie')
-            odpowiedz['zuzycie'] = _zuzycie_z_licznika(plik_danych)
+            odpowiedz['zuzycie'] = _z_pamieci(_zuzycie_z_licznika, plik_danych)
             etap('zadania')
             odpowiedz['zadania'] = _najblizsze_zadania()
             etap('kominek')
