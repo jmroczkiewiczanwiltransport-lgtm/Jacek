@@ -1367,6 +1367,31 @@ w przeglądarce: podbicie → ręczne 19,9 → pauza → „Wróć" → 21,5 →
 → 20,0. Przycisk ustawia teraz znacznik „wymuszone" zamiast sztucznej
 sumy w prognozie.
 
+### 29.11.2026, 10:05 — dwa panele na jednym porcie; strona milczy, panel pracuje
+
+Diagnoza z 10:04 pokazała dwie rzeczy.
+
+**Próg zimowy zadziałał sam:** 10:01 „słońce 0,9 kWh/m², 85 % bezchmurnego
+— grzeję do 15:00", bez przycisku.
+
+**Dwa panele naraz na porcie 8125** — ukryty z Harmonogramu (10:01) i ręczny
+z czarnego okna (10:03). Python ustawia gniazdu SO_REUSEADDR, a na Windowsie
+to pozwala drugiemu procesowi zająć zajęty port. Ochrona „drugi odbije się
+od portu" działała więc tylko na Linuksie, gdzie ją testowałem. Teraz serwer
+na Windowsie bierze port z SO_EXCLUSIVEADDRUSE — drugi egzemplarz dostaje
+odmowę i kończy z komunikatem.
+
+**Ukryty panel pracował (automat, zapis co 5 min), a na `/api/stan` nie
+odpowiadał** — PowerShell czekał 25 s. Pętla serwera żyła (strażnik
+zawieszenia milczał). Przyczyny nie znam; zamiast zgadywać: rejestr zapytań
+w toku i wątek, który po 30 s zawieszenia któregokolwiek z nich wypisuje
+do dziennika stos każdego wątku. Sprawdzone sztucznie zawieszonym
+zapytaniem — dziennik wskazał funkcję i linijkę. Do tego limit 60 s na
+gnieździe zapytania, żeby martwe połączenie nie trzymało wątku na zawsze.
+
+Przy okazji: `przypomnienia.py` sypał ostrzeżeniem o `'\;'` (Python 3.15
+ostrzega o nieznanych ucieczkach) — poprawione bez zmiany działania.
+
 ## Do zrobienia
 
 - [ ] **Przed sezonem (wrzesień):** podnieść nastawę pokojową z 15,3 °C (ustawienie

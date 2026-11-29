@@ -908,6 +908,24 @@ PROG_RECZNEJ = 0.5
 
 
 _ES_CONTINUOUS, _ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+WISZACE_ZAPYTANIE_S = 30          # po tylu sekundach zapytanie strony uznajemy za zawieszone
+
+
+class SerwerPanelu(ThreadingHTTPServer):
+    """Serwer, którego drugi egzemplarz nie wejdzie na ten sam port.
+
+    Python ustawia gniazdu SO_REUSEADDR, a na Windowsie to znaczy coś innego
+    niż na Linuksie: drugi proces może zająć ZAJĘTY już port i oba słuchają
+    naraz. 29.11 tak właśnie chodziły dwa panele — ukryty z Harmonogramu
+    i ręczny w czarnym oknie — kłócąc się o jedyną sesję sterownika, a moja
+    ochrona „drugi odbije się od portu" na Windowsie nie działała wcale.
+    SO_EXCLUSIVEADDRUSE przywraca to, co miało być: drugi dostaje odmowę."""
+
+    def server_bind(self):
+        if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+            self.allow_reuse_address = False
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
 
 def nie_usypiaj(trzymaj):
@@ -1451,6 +1469,37 @@ def panel(argumenty):
                   f'przeszukaniu sieci — adres bez zmian ({znaleziony})', flush=True)
         return zmienne
 
+    # Zapytania strony w toku. 29.11 ukryty panel pracował w tle (automat,
+    # zapis), a przeglądarce przestał odpowiadać — pętla serwera żyła, więc
+    # strażnik od zawieszenia pętli milczał. Ten patrzy na same zapytania:
+    # gdy któreś trwa ponad pół minuty, wypisuje do dziennika stos każdego
+    # wątku. Wtedy widać, na czym dokładnie stoi.
+    trwajace = {}
+    zamek_trwajacych = threading.Lock()
+
+    def pilnuj_zapytan():
+        zgloszone = set()
+        while True:
+            time.sleep(10)
+            try:
+                teraz = time.monotonic()
+                with zamek_trwajacych:
+                    stoja = {k: (od, sciezka) for k, (od, sciezka) in trwajace.items()
+                             if teraz - od > WISZACE_ZAPYTANIE_S}
+                nowe = {k: v for k, v in stoja.items() if k not in zgloszone}
+                if nowe:
+                    for od, sciezka in nowe.values():
+                        print(f'{datetime.now():%H:%M:%S}  zapytanie {sciezka} wisi od '
+                              f'{int(teraz - od)} s — stosy wszystkich wątków:', flush=True)
+                    if sys.stderr is not None:
+                        sys.stderr.flush()
+                        faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+                zgloszone = set(stoja)
+            except Exception:                                         # noqa: BLE001
+                pass
+
+    threading.Thread(target=pilnuj_zapytan, daemon=True).start()
+
     def stan_przycisku_slonca():
         """Czy przycisk jest wciśnięty i czy dziś jeszcze ma sens."""
         ustawienia = wczytaj_slonce()
@@ -1464,6 +1513,11 @@ def panel(argumenty):
                 'do': _godzina(koniec)}
 
     class Obsluga(BaseHTTPRequestHandler):
+        # Połączenie, które nic nie przysyła albo nie odbiera (karta uśpiona
+        # w telefonie, przeglądarka zamknięta w pół zapytania), nie może trzymać
+        # wątku w nieskończoność.
+        timeout = 60
+
         def log_message(self, *_):
             pass
 
@@ -1482,6 +1536,9 @@ def panel(argumenty):
             # jak „umarło", a naprawdę był to nieobsłużony wyjątek przy
             # odczycie sterownika — strona nie miała czego narysować i nie
             # miała czym o tym powiedzieć.
+            klucz = object()
+            with zamek_trwajacych:
+                trwajace[id(klucz)] = (time.monotonic(), self.path)
             try:
                 return self._do_GET()
             except Exception as powod:                               # noqa: BLE001
@@ -1492,6 +1549,9 @@ def panel(argumenty):
                                                  'pompa': {}, 'zrodlo': ''})
                 except OSError:
                     return None
+            finally:
+                with zamek_trwajacych:
+                    trwajace.pop(id(klucz), None)
 
         def _do_GET(self):
             if self.path in ('/', '/panel-pompy.html'):
@@ -1862,7 +1922,7 @@ def panel(argumenty):
     # że jest zbędny. Dwa panele naraz zdarzyły się już 26.10.
     nasluch = '127.0.0.1' if argumenty.tylko_lokalnie else '0.0.0.0'
     try:
-        serwer = ThreadingHTTPServer((nasluch, argumenty.port_panelu), Obsluga)
+        serwer = SerwerPanelu((nasluch, argumenty.port_panelu), Obsluga)
     except OSError as powod:
         raise SystemExit(f'Port {argumenty.port_panelu} jest zajęty ({powod}).\n'
                          'Najpewniej panel już działa — otwórz '

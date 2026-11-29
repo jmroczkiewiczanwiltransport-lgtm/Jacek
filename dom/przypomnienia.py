@@ -37,7 +37,7 @@ def zadania(plik):
 
 def zlozony_tekst(tekst):
     """iCalendar wymaga łamania długich linii i ucieczek dla znaków sterujących."""
-    tekst = (tekst.replace('\\', '\\\\').replace(';', '\;')
+    tekst = (tekst.replace('\\', '\\\\').replace(';', '\\;')
              .replace(',', '\\,').replace('\n', '\\n'))
     linie, biezaca = [], ''
     for znak in tekst:
