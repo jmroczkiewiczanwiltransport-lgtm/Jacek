@@ -1484,21 +1484,32 @@ def panel(argumenty):
             try:
                 teraz = time.monotonic()
                 with zamek_trwajacych:
-                    stoja = {k: (od, sciezka) for k, (od, sciezka) in trwajace.items()
-                             if teraz - od > WISZACE_ZAPYTANIE_S}
+                    stoja = {k: tuple(v) for k, v in trwajace.items()
+                             if teraz - v[0] > WISZACE_ZAPYTANIE_S}
                 nowe = {k: v for k, v in stoja.items() if k not in zgloszone}
                 if nowe:
-                    for od, sciezka in nowe.values():
+                    for od, sciezka, etap in nowe.values():
                         print(f'{datetime.now():%H:%M:%S}  zapytanie {sciezka} wisi od '
-                              f'{int(teraz - od)} s — stosy wszystkich wątków:', flush=True)
-                    if sys.stderr is not None:
-                        sys.stderr.flush()
-                        faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+                              f'{int(teraz - od)} s na etapie „{etap}" — stosy wątków:',
+                              flush=True)
+                    # Zwykły Python, nie faulthandler: 29.11 na Windowsie z Pythonem
+                    # 3.15 faulthandler z wątku wypisał tylko „<freed thread state>".
+                    nazwy = {t.ident: t.name for t in threading.enumerate()}
+                    for ident, ramka in sys._current_frames().items():
+                        print(f'--- wątek {nazwy.get(ident, ident)}\n'
+                              + ''.join(traceback.format_stack(ramka)).rstrip(), flush=True)
                 zgloszone = set(stoja)
             except Exception:                                         # noqa: BLE001
                 pass
 
     threading.Thread(target=pilnuj_zapytan, daemon=True).start()
+
+    def etap(nazwa):
+        """Znacznik dla strażnika: na którym kroku jest bieżące zapytanie."""
+        with zamek_trwajacych:
+            wpis = trwajace.get(threading.get_ident())
+            if wpis:
+                wpis[2] = nazwa
 
     def stan_przycisku_slonca():
         """Czy przycisk jest wciśnięty i czy dziś jeszcze ma sens."""
@@ -1536,9 +1547,9 @@ def panel(argumenty):
             # jak „umarło", a naprawdę był to nieobsłużony wyjątek przy
             # odczycie sterownika — strona nie miała czego narysować i nie
             # miała czym o tym powiedzieć.
-            klucz = object()
+            klucz = threading.get_ident()
             with zamek_trwajacych:
-                trwajace[id(klucz)] = (time.monotonic(), self.path)
+                trwajace[klucz] = [time.monotonic(), self.path, 'początek']
             try:
                 return self._do_GET()
             except Exception as powod:                               # noqa: BLE001
@@ -1551,7 +1562,7 @@ def panel(argumenty):
                     return None
             finally:
                 with zamek_trwajacych:
-                    trwajace.pop(id(klucz), None)
+                    trwajace.pop(klucz, None)
 
         def _do_GET(self):
             if self.path in ('/', '/panel-pompy.html'):
@@ -1563,6 +1574,7 @@ def panel(argumenty):
                 return self._odpowiedz(404, {'blad': 'Nie ma takiej ścieżki.'})
 
             odpowiedz = {'zrodlo': f'pompa {adres_pompy[0]}', 'pompa': {}}
+            etap('odczyt pompy z pamięci')
             zmienne, kiedy, blad_odczytu, blad_od = _pompa_na_panel()
             for zmienna, wartosc in zmienne.items():
                 if zmienna in opisy and liczba(wartosc) is not None:
@@ -1589,11 +1601,17 @@ def panel(argumenty):
                     odpowiedz['falownik'] = None
                     odpowiedz.setdefault('blad', f'Falownik nie odpowiada: {powod}')
 
+            etap('historia')
             odpowiedz['historia'] = _historia_z_pliku(plik_danych)
+            etap('zużycie')
             odpowiedz['zuzycie'] = _zuzycie_z_licznika(plik_danych)
+            etap('zadania')
             odpowiedz['zadania'] = _najblizsze_zadania()
+            etap('kominek')
             odpowiedz['kominek'] = _stan_kominka(PLIK_KOMINKA)
+            etap('pogoda')
             odpowiedz['pogoda'] = _pogoda_na_panel()
+            etap('automat')
             odpowiedz['slonce'] = _slonce_na_panel()
             # Ile minęło od ostatniego dopisku do historii. Panel sam powie,
             # gdy przestanie rosnąć — inaczej wygląda zdrowo, bo dane na żywo
@@ -1603,8 +1621,10 @@ def panel(argumenty):
             except OSError:
                 odpowiedz['zapis_sprzed'] = None
             odpowiedz['steruje'] = steruje
+            etap('przycisk')
             odpowiedz['slonce_reczne'] = stan_przycisku_slonca()
             odpowiedz['zakres'] = [NASTAWA_MIN, NASTAWA_MAX]
+            etap('wysyłanie odpowiedzi')
             self._odpowiedz(200, odpowiedz)
 
         def do_POST(self):
