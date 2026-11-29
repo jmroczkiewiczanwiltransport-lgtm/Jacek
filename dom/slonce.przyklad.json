@@ -2,6 +2,7 @@
   "wlaczone": false,
   "okno": [9, 15],
   "prog_kwh": 1.2,
+  "prog_wzgledny": 0.6,
   "nastawa_slonce": 21.5,
   "nastawa_baza": 20.0,
   "schody": [[10.5, 13.0, 22.0]],

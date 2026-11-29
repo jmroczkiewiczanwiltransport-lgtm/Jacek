@@ -947,6 +947,10 @@ def wczytaj_slonce(plik=None):
         noc = dane.get('nastawa_noc')
         return {'okno': (float(okno[0]), float(okno[1])),
                 'prog_kwh': float(dane.get('prog_kwh', 1.5)),
+                # Próg względem bezchmurnego nieba — zimą próg w kWh/m² jest
+                # nieosiągalny nawet w najpogodniejszy dzień. null wyłącza.
+                'prog_wzgledny': (None if dane.get('prog_wzgledny', 0.6) is None
+                                  else float(dane.get('prog_wzgledny', 0.6))),
                 'nastawa_slonce': float(dane['nastawa_slonce']),
                 'nastawa_baza': float(dane['nastawa_baza']),
                 'schody': schody,
@@ -965,6 +969,24 @@ def _godzina(ile):
     return f'{minuty // 60}:{minuty % 60:02d}'
 
 
+def _czy_slonecznie(suma, bezchmurnie, ustawienia):
+    """Słonecznie, gdy suma przekracza próg w kWh/m² ALBO — zimą — gdy jest
+    blisko tego, co dałoby bezchmurne niebo. Latem rozstrzyga pierwszy warunek,
+    zimą drugi; żaden dotychczas słoneczny dzień nie staje się pochmurny."""
+    if suma is None:
+        return False
+    if suma >= ustawienia['prog_kwh']:
+        return True
+    wzgl = ustawienia.get('prog_wzgledny')
+    return bool(wzgl and bezchmurnie and suma >= wzgl * bezchmurnie)
+
+
+def _opis_sumy(suma, bezchmurnie):
+    if bezchmurnie:
+        return f'{suma:.1f} kWh/m², {round(100 * suma / bezchmurnie)} % bezchmurnego'
+    return f'{suma:.1f} kWh/m²'
+
+
 def cel_nastawy(ustawienia, pogoda, teraz=None, pamiec=None, pokojowa=None):
     """Jaka nastawa ma obowiązywać w tej chwili i dlaczego.
 
@@ -981,7 +1003,10 @@ def cel_nastawy(ustawienia, pogoda, teraz=None, pamiec=None, pokojowa=None):
     od, do = ustawienia['okno']
     zegar = teraz.hour + teraz.minute / 60.0
     w_oknie = od <= zegar < do
-    slonecznie = pogoda['suma_okna'] >= ustawienia['prog_kwh']
+    # „wymuszone" to przycisk „Słonecznie dziś" — Jacek widzi niebo.
+    slonecznie = bool(pogoda.get('wymuszone')) or _czy_slonecznie(
+        pogoda['suma_okna'], pogoda.get('bezchmurnie_okna'), ustawienia)
+    opis = _opis_sumy(pogoda['suma_okna'], pogoda.get('bezchmurnie_okna'))
     if w_oknie and pamiec is not None:
         # Prognoza drga: 24.10 suma okna chodziła między 1,53 a 1,68 przy progu
         # 1,50. Gdyby zeszła na chwilę poniżej, nastawa spadłaby o dwa stopnie
@@ -1015,14 +1040,14 @@ def cel_nastawy(ustawienia, pogoda, teraz=None, pamiec=None, pokojowa=None):
         ponad = f' (+{dodatek:.1f} nad zastaną)' if dodatek else ''
         for poczatek, koniec, ile in ustawienia.get('schody') or []:
             if poczatek <= zegar < koniec:
-                return (podnies(ile), f"słońce {pogoda['suma_okna']:.1f} kWh/m² — "
+                return (podnies(ile), f"słońce {opis} — "
                         f"szczyt {_godzina(poczatek)}–{_godzina(koniec)}{ponad}")
         return (podnies(ustawienia['nastawa_slonce']),
-                f"słońce {pogoda['suma_okna']:.1f} kWh/m² — "
+                f"słońce {opis} — "
                 f"grzeję do {_godzina(do)}{ponad}")
     if w_oknie:
         return (ustawienia['nastawa_baza'],
-                f"pochmurno ({pogoda['suma_okna']:.1f} kWh/m²) — bez podbicia")
+                f"pochmurno ({opis}) — bez podbicia")
     # Poza oknem zwykle trzymamy bazę. Wyjątek: noc przed słonecznym dniem.
     # 26.10 dom zszedł pod nastawę o 4 rano i pompa przepracowała sześć godzin
     # do wschodu — 5 z 12 kilowatogodzin doby poszło, zanim panele ruszyły,
@@ -1035,7 +1060,8 @@ def cel_nastawy(ustawienia, pogoda, teraz=None, pamiec=None, pokojowa=None):
         nad_ranem = zegar < od
         # Wieczorem patrzymy na jutro, nad ranem na dziś — to ten sam dzień.
         zapowiedz = pogoda.get('suma_jutra') if wieczorem else pogoda['suma_okna']
-        nizej = zapowiedz is not None and zapowiedz >= ustawienia['prog_kwh']
+        nizej = _czy_slonecznie(zapowiedz, pogoda.get('bezchmurnie_jutra' if wieczorem
+                                                      else 'bezchmurnie_okna'), ustawienia)
         if (wieczorem or nad_ranem) and pamiec is not None:
             # Noc też trzeba zatrzasnąć. 27/28.10 prognoza krążyła wokół progu
             # 1,2 i nastawa przeskakiwała sześć razy w trzynaście godzin:
@@ -1434,6 +1460,7 @@ def panel(argumenty):
         koniec = ustawienia['okno'][1]
         return {'mozna': teraz.hour + teraz.minute / 60.0 < koniec,
                 'wlaczone': slonce_reczne['dzien'] == teraz.date(),
+                'pauza': bool(_SLONCE.get('pauza_do')),
                 'do': _godzina(koniec)}
 
     class Obsluga(BaseHTTPRequestHandler):
@@ -1668,11 +1695,22 @@ def panel(argumenty):
                     # bez tego automat trzymałby się „pochmurno" z 9:00.
                     slonce_reczne['zmiana'] = False
                     pamiec_dnia.pop('dzien', None)
+                    # Kliknięcie znaczy „automat, przejmij sterowanie": zdejmujemy
+                    # pauzę po ręcznej zmianie i to, co stoi teraz w sterowniku,
+                    # traktujemy jak własne. 29.11 ktoś przestawił 21,6 na 19,9
+                    # i automat czekał do 15:00 — przycisk nic na to nie mógł.
+                    pauza_do[0] = None
+                    with _ZAMEK_SLONCA:
+                        _SLONCE['pauza_do'] = None
+                    if zmienna_nastawy:
+                        ostatnio_ustawione[0] = liczba(
+                            _pompa_na_panel()[0].get(zmienna_nastawy))
                 reczne = slonce_reczne['dzien'] == datetime.now().date()
                 if reczne and ustawienia:
                     prognoza = dict(prognoza or {})
-                    prognoza['suma_okna'] = max(prognoza.get('suma_okna') or 0.0,
-                                                ustawienia['prog_kwh'])
+                    prognoza['wymuszone'] = True
+                    if prognoza.get('suma_okna') is None:
+                        prognoza['suma_okna'] = 0.0
                 # Wątek pogody startuje równolegle z tym i potrzebuje sekundy
                 # na pierwsze pobranie. Bez tego pierwszy obieg trafiał w pustkę,
                 # zasypiał na pięć minut i przez ten czas panel nie pokazywał
@@ -1703,7 +1741,7 @@ def panel(argumenty):
                         and ostatnio_ustawione[0] > ustawienia['nastawa_baza'] + TOLERANCJA_NASTAWY:
                     cel, powod = ustawienia['nastawa_baza'], 'brak prognozy — wracam do bazowej'
                 if reczne and powod:
-                    powod = re.sub(r'^słońce [\d.]+ kWh/m²', 'słońce potwierdzone przyciskiem',
+                    powod = re.sub(r'^słońce [^—]*?(?= —)', 'słońce potwierdzone przyciskiem',
                                    powod)
                 teraz = datetime.now()
                 if pauza_do[0] and teraz >= pauza_do[0]:

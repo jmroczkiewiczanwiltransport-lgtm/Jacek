@@ -435,12 +435,17 @@ function rysujAutomat(stan, przycisk) {
   // jest słoneczny — automat sam podbije nastawę i sam ją potem obniży.
   const p = przycisk || {};
   if (!p.mozna && !p.wlaczone) return;
+  // Ktoś przestawił nastawę ręcznie w słoneczny dzień — kliknięcie oddaje
+  // sterowanie automatowi, zamiast kazać czekać do końca okna.
+  const wznow = p.wlaczone && p.pauza;
   const guzik = el('button', {
-    className: p.wlaczone ? 'ogien pali' : 'ogien',
-    textContent: p.wlaczone ? 'Odwołaj słoneczny dzień' : '☀ Słonecznie dziś',
+    className: p.wlaczone && !wznow ? 'ogien pali' : 'ogien',
+    textContent: wznow ? '☀ Wróć do podbicia' : p.wlaczone ? 'Odwołaj słoneczny dzień' : '☀ Słonecznie dziś',
   });
-  guzik.addEventListener('click', () => sloncePrzelacz(p.wlaczone ? 'odwolaj' : 'slonecznie'));
-  const opisGuzika = p.wlaczone
+  guzik.addEventListener('click', () => sloncePrzelacz(wznow || !p.wlaczone ? 'slonecznie' : 'odwolaj'));
+  const opisGuzika = wznow
+    ? 'Nastawę zmieniono ręcznie. Kliknij, żeby automat wrócił do podbicia.'
+    : p.wlaczone
     ? `Włączone przyciskiem — automat grzeje słońcem do ${p.do}, potem sam wraca do bazowej.`
     : `Kliknij, gdy widzisz bezchmurne niebo. Automat podbije nastawę do ${p.do} i sam ją potem obniży.`;
   gdzie.append(el('div', { className: 'sterowanie' }, [

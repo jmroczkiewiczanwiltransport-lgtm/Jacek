@@ -1346,6 +1346,27 @@ Przy okazji: **komputer dostał nowy adres, 192.168.88.20** (wcześniej .24,
 jeszcze wcześniej .14). Zakładka w telefonie przestała działać po raz
 kolejny — rezerwacja DHCP w routerze jest coraz bardziej potrzebna.
 
+### 29.11.2026 — próg zimowy i przycisk, który przejmuje sterowanie
+
+**Próg względem bezchmurnego nieba.** Próg 1,2 kWh/m² nie przeżywał zimy:
+29.11 przy chmurach 14 % prognoza okna dawała 1,0 i automat mówił
+„pochmurno". `pogoda.py` liczy teraz, ile dałoby w oknie niebo bez jednej
+chmury (położenie słońca wzorami NOAA, natężenie modelem Haurwitza),
+a automat uznaje dzień za słoneczny, gdy prognoza przekracza 1,2 kWh/m²
+**albo** 60 % bezchmurnego (`prog_wzgledny`, domyślnie 0,6, null wyłącza).
+Sprawdzone na znanych dniach: 26.10 97 %, 15.11 101 %, 29.11 102 % —
+wszystkie słoneczne; dzień pochmurny ok. 36 %. Latem rozstrzyga stary próg,
+więc żaden dotychczas słoneczny dzień nie staje się pochmurny. Powód
+w kafelku pokazuje teraz procent bezchmurnego.
+
+**Przycisk przejmuje sterowanie.** 29.11 ktoś przestawił podbite 21,6 na
+19,9 i automat ustąpił do 15:00 — kliknięcie nic na to nie mogło. Teraz
+kliknięcie zdejmuje pauzę i to, co stoi w sterowniku, automat traktuje jak
+własne; przy pauzie przycisk pokazuje „☀ Wróć do podbicia". Na atrapie,
+w przeglądarce: podbicie → ręczne 19,9 → pauza → „Wróć" → 21,5 → „Odwołaj"
+→ 20,0. Przycisk ustawia teraz znacznik „wymuszone" zamiast sztucznej
+sumy w prognozie.
+
 ## Do zrobienia
 
 - [ ] **Przed sezonem (wrzesień):** podnieść nastawę pokojową z 15,3 °C (ustawienie

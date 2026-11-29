@@ -20,6 +20,7 @@ za darmo. Gdy go brakuje (prognoza dalej niż dwie doby), serwis sam schodzi
 na model o grubszej siatce.
 """
 
+import math
 import json
 import os
 import urllib.parse
@@ -124,6 +125,36 @@ def podsumuj(odpowiedz, okno=(11, 16), teraz=None):
     }
 
 
+def bezchmurnie_kwh(szerokosc, dlugosc, dzien, od, do, krok_min=10):
+    """Ile kWh/m² dałoby w tych godzinach niebo bez jednej chmury.
+
+    Próg w kilowatogodzinach nie przeżywa zimy: 26.10 bezchmurny dzień dawał
+    w oknie 1,8 kWh/m², 29.11 — przy chmurach 14 % — już tylko 1,0, a w grudniu
+    słońce stoi jeszcze niżej. Dlatego dzień oceniamy także względem tego, co
+    było możliwe: położenie słońca liczymy wzorami NOAA, natężenie przy czystym
+    niebie modelem Haurwitza. Godziny okna są lokalne."""
+    przesuniecie = datetime.now().astimezone().utcoffset().total_seconds() / 3600
+    fi = math.radians(szerokosc)
+    n = dzien.timetuple().tm_yday
+    suma, t, krok = 0.0, float(od), krok_min / 60
+    while t < do - 1e-9:
+        srodek = t + krok / 2
+        g = 2 * math.pi / 365 * (n - 1 + (srodek - 12) / 24)
+        deklinacja = (0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g)
+                      - 0.006758 * math.cos(2 * g) + 0.000907 * math.sin(2 * g)
+                      - 0.002697 * math.cos(3 * g) + 0.00148 * math.sin(3 * g))
+        rownanie = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g)
+                             - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
+        slonecznie = srodek * 60 + rownanie + 4 * dlugosc - 60 * przesuniecie
+        kat = math.radians(slonecznie / 4 - 180)
+        cos_z = (math.sin(fi) * math.sin(deklinacja)
+                 + math.cos(fi) * math.cos(deklinacja) * math.cos(kat))
+        if cos_z > 0.01:
+            suma += 1098 * cos_z * math.exp(-0.057 / cos_z) * krok / 1000
+        t += krok
+    return round(suma, 2)
+
+
 def pogoda(ustawienia=None, okno=(11, 16), limit=10):
     """Całość w jednym kroku. Zwraca None, gdy nie ma ustawień albo łączności."""
     ustawienia = ustawienia or wczytaj_ustawienia()
@@ -132,6 +163,10 @@ def pogoda(ustawienia=None, okno=(11, 16), limit=10):
     odpowiedz = pobierz(ustawienia['szerokosc'], ustawienia['dlugosc'], limit)
     wynik = podsumuj(odpowiedz, okno)
     wynik['nazwa'] = ustawienia.get('nazwa', '')
+    dzis = datetime.now().date()
+    for klucz, dzien in (('bezchmurnie_okna', dzis), ('bezchmurnie_jutra', dzis + timedelta(days=1))):
+        wynik[klucz] = bezchmurnie_kwh(ustawienia['szerokosc'], ustawienia['dlugosc'],
+                                       dzien, okno[0], okno[1])
     return wynik
 
 
