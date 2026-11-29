@@ -299,7 +299,7 @@ function rysuj(dane) {
   // konkretną wartość to seria takich impulsów, więc trwa i trzeba pokazać,
   // że coś się dzieje — inaczej wygląda na zawieszony panel.
   rysujSterowanie(dane, nastawa);
-  rysujAutomat(dane.slonce);
+  rysujAutomat(dane.slonce, dane.slonce_reczne);
   rysujKominek(dane.kominek);
 
   // ── obieg grzewczy i licznik ──
@@ -412,7 +412,9 @@ function trwanie(minut) {
 // Automat słoneczny sam zmienia nastawę pokojową, więc musi mówić, co robi
 // i dlaczego. Sterowanie ogrzewaniem bez widocznego powodu jest gorsze niż
 // brak sterowania — nie da się odróżnić działania od awarii.
-function rysujAutomat(stan) {
+let komunikatSlonca = '';
+
+function rysujAutomat(stan, przycisk) {
   const gdzie = $('#automat');
   gdzie.innerHTML = '';
   // Pokazujemy kafelek zawsze, gdy automat ma cokolwiek do powiedzenia. Gdy
@@ -428,6 +430,43 @@ function rysujAutomat(stan) {
                        maCel ? '°C' : '', opis, stan.pauza_do ? '' : 'slonce');
   plytka.classList.add('szeroki');
   gdzie.append(el('div', { className: 'siatka' }, [plytka]));
+
+  // Prognoza zgaduje, Jacek widzi niebo. Jedno kliknięcie i dzisiejszy dzień
+  // jest słoneczny — automat sam podbije nastawę i sam ją potem obniży.
+  const p = przycisk || {};
+  if (!p.mozna && !p.wlaczone) return;
+  const guzik = el('button', {
+    className: p.wlaczone ? 'ogien pali' : 'ogien',
+    textContent: p.wlaczone ? 'Odwołaj słoneczny dzień' : '☀ Słonecznie dziś',
+  });
+  guzik.addEventListener('click', () => sloncePrzelacz(p.wlaczone ? 'odwolaj' : 'slonecznie'));
+  const opisGuzika = p.wlaczone
+    ? `Włączone przyciskiem — automat grzeje słońcem do ${p.do}, potem sam wraca do bazowej.`
+    : `Kliknij, gdy widzisz bezchmurne niebo. Automat podbije nastawę do ${p.do} i sam ją potem obniży.`;
+  gdzie.append(el('div', { className: 'sterowanie' }, [
+    guzik,
+    el('div', { className: 'szept', textContent: komunikatSlonca || opisGuzika }),
+  ]));
+}
+
+async function sloncePrzelacz(akcja) {
+  for (const b of document.querySelectorAll('#automat button')) b.disabled = true;
+  try {
+    const odp = await fetch('api/slonce', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ akcja }),
+    });
+    const wynik = await odp.json();
+    if (!odp.ok) throw new Error(wynik.blad || 'panel odmówił');
+    komunikatSlonca = akcja === 'slonecznie'
+      ? 'Przyjęte — automat za chwilę podbije nastawę.' : 'Odwołane — automat wraca do prognozy.';
+  } catch (powod) {
+    komunikatSlonca = `Nie udało się: ${powod.message}`;
+  }
+  await odswiez();
+  // Automat potrzebuje kilku sekund na impulsy — wtedy pokażemy nowy cel.
+  setTimeout(() => { komunikatSlonca = ''; odswiez(); }, 15000);
 }
 
 // Jeden przycisk zamiast formularza z godzinami: wpis ma powstać w chwili,

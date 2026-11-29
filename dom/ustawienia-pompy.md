@@ -1312,6 +1312,24 @@ seria `WinError 10053` (06:47–07:03) pasuje do tego samego: po przebudzeniu
 zrywają się połączenia, które przeglądarka trzymała otwarte, więc 10053
 sam w sobie nie dowodzi winy antywirusa.
 
+### 29.11.2026 — przycisk „Słonecznie dziś"
+
+20.11 i 29.11 rano niebo bez chmury, a prognoza nie przekraczała progu
+i automat zostawał na 20 °C. Jacek: „prognozy pogody mogą nie być
+precyzyjne". Racja — dlatego w kafelku automatu jest teraz przycisk
+**☀ Słonecznie dziś**. Kliknięcie traktuje dzisiejszy dzień jako słoneczny
+(sztuczna suma okna = próg), unieważnia werdykt dnia i budzi automat od razu
+(sen w krokach po 5 s zamiast pięciu minut). Podbicie idzie normalnie, ze
+schodami, a na koniec okna automat sam wraca do bazowej; komputer nie zaśnie
+w trakcie. Drugie kliknięcie („Odwołaj") wraca do prognozy. Tylko na dziś.
+
+Test przycisku w prawdziwej przeglądarce na atrapie złapał błąd starszy niż
+przycisk: **bez prognozy automat „nic nie zmieniał" także wtedy, gdy sam
+wcześniej podbił nastawę** — odwołanie przy martwej pogodzie zostawiało
+21,5 °C. To samo stałoby się, gdyby Open-Meteo padło w środku słonecznego
+okna: podbicie na zawsze. Teraz automat, który sam podbił, a stracił
+prognozę, wraca do bazowej („brak prognozy — wracam do bazowej").
+
 ## Do zrobienia
 
 - [ ] **Przed sezonem (wrzesień):** podnieść nastawę pokojową z 15,3 °C (ustawienie

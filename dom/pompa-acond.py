@@ -1291,6 +1291,13 @@ def panel(argumenty):
     # Panel walczył sam ze sobą o jedyną sesję.
     zamek_sterownika = threading.RLock()
 
+    # Przycisk „Słonecznie dziś". Prognoza zgaduje, Jacek widzi niebo — gdy
+    # kliknie, dzisiejszy dzień traktujemy jako słoneczny, niezależnie od
+    # liczb z Open-Meteo. 20.11 i 29.11 rano było bezchmurnie, a prognoza nie
+    # przekraczała progu i automat zostawał na 20 °C. Działa tylko na dziś.
+    slonce_reczne = {'dzien': None, 'zmiana': False}
+    obudz_automat = threading.Event()
+
     # Ostatni udany odczyt — dokładnie ta sama konstrukcja, co przy pogodzie.
     # Strona ma się otwierać także wtedy, gdy sterownik milczy.
     odczyt = {'dane': {}, 'kiedy': 0.0, 'blad': None, 'blad_od': None}
@@ -1418,6 +1425,17 @@ def panel(argumenty):
                   f'przeszukaniu sieci — adres bez zmian ({znaleziony})', flush=True)
         return zmienne
 
+    def stan_przycisku_slonca():
+        """Czy przycisk jest wciśnięty i czy dziś jeszcze ma sens."""
+        ustawienia = wczytaj_slonce()
+        teraz = datetime.now()
+        if not ustawienia or not steruje:
+            return {'mozna': False, 'wlaczone': False}
+        koniec = ustawienia['okno'][1]
+        return {'mozna': teraz.hour + teraz.minute / 60.0 < koniec,
+                'wlaczone': slonce_reczne['dzien'] == teraz.date(),
+                'do': _godzina(koniec)}
+
     class Obsluga(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -1498,6 +1516,7 @@ def panel(argumenty):
             except OSError:
                 odpowiedz['zapis_sprzed'] = None
             odpowiedz['steruje'] = steruje
+            odpowiedz['slonce_reczne'] = stan_przycisku_slonca()
             odpowiedz['zakres'] = [NASTAWA_MIN, NASTAWA_MAX]
             self._odpowiedz(200, odpowiedz)
 
@@ -1517,7 +1536,7 @@ def panel(argumenty):
 
             Panel jest widoczny w całej sieci domowej, więc gdyby przyjmował
             dowolną zmienną, każdy mógłby przestawić parametry instalacji."""
-            if self.path not in ('/api/ustaw', '/api/kominek'):
+            if self.path not in ('/api/ustaw', '/api/kominek', '/api/slonce'):
                 return self._odpowiedz(404, {'blad': 'Nie ma takiej ścieżki.'})
             try:
                 ile = int(self.headers.get('Content-Length') or 0)
@@ -1537,6 +1556,23 @@ def panel(argumenty):
 
             if not steruje:
                 return self._odpowiedz(403, {'blad': 'Sterowanie wyłączone.'})
+
+            if self.path == '/api/slonce':
+                stan = stan_przycisku_slonca()
+                if akcja == 'slonecznie':
+                    if not stan['mozna']:
+                        return self._odpowiedz(409, {'blad': 'Automat wyłączony albo okno '
+                                                             'słoneczne na dziś już minęło.'})
+                    slonce_reczne['dzien'] = datetime.now().date()
+                elif akcja == 'odwolaj':
+                    slonce_reczne['dzien'] = None
+                else:
+                    return self._odpowiedz(400, {'blad': f'Nieznana akcja: {akcja}'})
+                slonce_reczne['zmiana'] = True
+                obudz_automat.set()
+                print(f'{datetime.now():%H:%M:%S}  przycisk: '
+                      f'{"słonecznie dziś" if akcja == "slonecznie" else "odwołane"}', flush=True)
+                return self._odpowiedz(200, stan_przycisku_slonca())
             try:
                 if akcja in ('nastawa-w-gore', 'nastawa-w-dol'):
                     with zamek_sterownika:
@@ -1627,6 +1663,16 @@ def panel(argumenty):
                 ustawienia = wczytaj_slonce()
                 ostatnie_ustawienia[0] = ustawienia
                 prognoza = _pogoda_na_panel()
+                if slonce_reczne['zmiana']:
+                    # Kliknięcie (albo odwołanie) unieważnia werdykt dnia —
+                    # bez tego automat trzymałby się „pochmurno" z 9:00.
+                    slonce_reczne['zmiana'] = False
+                    pamiec_dnia.pop('dzien', None)
+                reczne = slonce_reczne['dzien'] == datetime.now().date()
+                if reczne and ustawienia:
+                    prognoza = dict(prognoza or {})
+                    prognoza['suma_okna'] = max(prognoza.get('suma_okna') or 0.0,
+                                                ustawienia['prog_kwh'])
                 # Wątek pogody startuje równolegle z tym i potrzebuje sekundy
                 # na pierwsze pobranie. Bez tego pierwszy obieg trafiał w pustkę,
                 # zasypiał na pięć minut i przez ten czas panel nie pokazywał
@@ -1648,6 +1694,17 @@ def panel(argumenty):
                 pokojowa = liczba(zmienne.get(zmienna_pokojowej)) if zmienne else None
                 cel, powod = cel_nastawy(ustawienia, prognoza, pamiec=pamiec_dnia,
                                          pokojowa=pokojowa)
+                # Bez prognozy automat „nic nie zmienia" — ale jeśli to on sam
+                # wcześniej podbił nastawę, „nic" znaczyłoby podbicie na zawsze.
+                # Złapał to test przycisku 29.11: odwołanie przy martwej pogodzie
+                # zostawiało 21,5 °C. To samo stałoby się, gdyby Open-Meteo
+                # padło w środku słonecznego okna.
+                if cel is None and ustawienia and ostatnio_ustawione[0] is not None \
+                        and ostatnio_ustawione[0] > ustawienia['nastawa_baza'] + TOLERANCJA_NASTAWY:
+                    cel, powod = ustawienia['nastawa_baza'], 'brak prognozy — wracam do bazowej'
+                if reczne and powod:
+                    powod = re.sub(r'^słońce [\d.]+ kWh/m²', 'słońce potwierdzone przyciskiem',
+                                   powod)
                 teraz = datetime.now()
                 if pauza_do[0] and teraz >= pauza_do[0]:
                     pauza_do[0] = None
@@ -1750,7 +1807,14 @@ def panel(argumenty):
                               f'— komputer może zasypiać', flush=True)
             except Exception:                                         # noqa: BLE001
                 pass
-            time.sleep(15 if czekam_na_prognoze[0] or czekam_na_odczyt[0] else odstep)
+            # Sen w krokach po 5 s: kliknięcie przycisku budzi automat od razu,
+            # zamiast kazać czekać do pięciu minut na następny obieg.
+            spij = 15 if czekam_na_prognoze[0] or czekam_na_odczyt[0] else odstep
+            for _ in range(max(1, int(spij // 5))):
+                if obudz_automat.is_set():
+                    break
+                time.sleep(5)
+            obudz_automat.clear()
 
     # Port zajmujemy PRZED uruchomieniem wątków. Kolejność jest tu całą
     # treścią: drugi panel uruchomiony przez pomyłkę odbija się od zajętego
