@@ -1844,6 +1844,16 @@ def panel(argumenty):
                 # Gdy w pamięci nic nie ma, liczymy bez tego — wtedy obowiązuje
                 # sama nastawa z pliku.
                 zmienne = _pompa_na_panel()[0] if steruje else {}
+                # Po restarcie panelu automat nie pamięta, że to on podbił nastawę.
+                # 29.11 panel wstał w środku słonecznego okna przy 21,7 °C; gdyby
+                # wtedy zabrakło prognozy, „brak prognozy — nic nie zmieniam"
+                # zostawiłoby podbicie na całą noc. Nastawę powyżej bazowej
+                # zastaną przy starcie traktujemy więc jak własną.
+                if ostatnio_ustawione[0] is None and ustawienia and zmienne:
+                    zastana = liczba(zmienne.get(zmienna_nastawy))
+                    if zastana is not None and \
+                            zastana > ustawienia['nastawa_baza'] + TOLERANCJA_NASTAWY:
+                        ostatnio_ustawione[0] = zastana
                 # Tuż po starcie pamięć jest pusta, bo wątek odczytu jeszcze nie
                 # wrócił ze sterownika. Bez tego automat przespałby pierwszy obieg
                 # i ruszył dopiero po pięciu minutach — po każdym restarcie.
