@@ -23,6 +23,7 @@ python3 pobierz_dane.py             # świece 5-min, 60 sesji, ok. 660 spółek 
 python3 pobierz_dane.py --minutowe  # świece 1-min dla spółek wybranych przez strategię (30 dni)
 python3 backtest.py                 # raport na ekran i do wyniki/
 python3 test_backtest.py            # testy silnika
+python3 eksport_dashboard.py        # pliki JSON dla dashboardu (wyniki/dashboard/)
 ```
 
 Wymaga Pythona 3 z `pandas`. Dane trafiają do `dane/` (poza repozytorium).
@@ -53,5 +54,7 @@ Wymaga Pythona 3 z `pandas`. Dane trafiają do `dane/` (poza repozytorium).
 | `pobierz_dane.py` | pobieranie notowań z Yahoo |
 | `backtest.py` | silnik strategii, portfel, raport |
 | `test_backtest.py` | testy na ręcznie zbudowanych świecach |
+| `eksport_dashboard.py` | eksport wyników do plików dashboardu |
+| `dashboard/index.html` | kopia strony dashboardu (artefakt Claude „Giełda — dashboard strategii”) |
 | `wyniki/raport.txt` | ostatni raport |
 | `wyniki/transakcje_*.csv`, `wyniki/kapital_*.csv` | transakcje i kapitał dla wariantu „2000 USD, 2 spółki” |

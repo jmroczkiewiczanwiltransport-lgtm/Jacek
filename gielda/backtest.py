@@ -294,10 +294,11 @@ def section(title, sig, days, lines, out_dir=None, tag=None):
     lines.append("")
 
 
-def signal_quality(sig, lines, skip=0):
+def signal_quality(sig, skip=0):
     """Sredni wynik jednej transakcji w jednostkach ryzyka (R), po poslizgu, przed prowizja.
 
     Pokazuje, czy sam sygnal ma przewage i czy filtr RVOL cokolwiek poprawia.
+    Zwraca wiersze (grupa, transakcje, trafnosc_pct, sredni_r, t_stat).
     """
     p = Params()
     groups = [("wszystkie spolki po filtrach", sig),
@@ -305,13 +306,34 @@ def signal_quality(sig, lines, skip=0):
               ("20 najwyzszych RVOL, long i short", daily_picks(sig, replace(p, top_n=20), False)),
               ("5 najwyzszych RVOL, long i short", daily_picks(sig, replace(p, top_n=5), False)),
               ("2 najwyzsze RVOL, tylko long", daily_picks(sig, replace(p, top_n=2), True))]
-    lines.append("jakosc sygnalu | transakcje | trafnosc | sredni R | t_stat")
+    rows = []
     for name, g in groups[skip:]:
         g = g[g["traded"]]
         r = g["pnl_share"] / g["stop_dist"]
-        t = r.mean() / (r.std(ddof=1) / math.sqrt(len(r)))
-        lines.append(f"{name} | {len(r)} | {100 * (r > 0).mean():.0f}% | {r.mean():+.2f} | {t:+.1f}")
-    lines.append("")
+        rows.append(dict(grupa=name, transakcje=len(r), trafnosc_pct=100 * (r > 0).mean(), sredni_r=r.mean(),
+                         t_stat=r.mean() / (r.std(ddof=1) / math.sqrt(len(r)))))
+    return rows
+
+
+def signal_lines(rows):
+    return (["jakosc sygnalu | transakcje | trafnosc | sredni R | t_stat"]
+            + [f"{r['grupa']} | {r['transakcje']} | {r['trafnosc_pct']:.0f}% | {r['sredni_r']:+.2f} | {r['t_stat']:+.1f}"
+               for r in rows] + [""])
+
+
+def runs(data_dir, minute_dir):
+    """Wszystkie przebiegi raportu: (czesc, tryb, sygnaly, sesje). Czesc B tylko gdy sa swiece 1-min."""
+    universe = load_universe(data_dir, Params())
+    if not universe:
+        raise SystemExit("Brak danych - najpierw uruchom pobierz_dane.py")
+    has_minute = any(pathlib.Path(minute_dir).glob("*.csv.gz"))
+    for part in ("A", "B") if has_minute else ("A",):
+        for mode in ("pessimistic", "optimistic"):
+            sig = build_signals(universe, Params(intrabar=mode), minute_dir if part == "B" else None)
+            if part == "B":
+                days = sorted(sig.loc[sig["res"] == "1m", "date"].unique())
+                sig = sig[sig["date"].isin(days)]
+            yield part, mode, sig, sorted(sig["date"].unique()), len(universe)
 
 
 def main():
@@ -324,34 +346,22 @@ def main():
     out_dir = pathlib.Path(args.wyniki)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    universe = load_universe(args.dane, Params())
-    if not universe:
-        raise SystemExit("Brak danych - najpierw uruchom pobierz_dane.py")
-    modes = (("pessimistic", "PESYMISTYCZNIE"), ("optimistic", "OPTYMISTYCZNIE"))
-    lines = []
-
-    for mode, label in modes:
-        sig = build_signals(universe, Params(intrabar=mode))
-        days = sorted(sig["date"].unique())
-        if not lines:
-            lines += [f"CZESC A - swiece 5-min: {days[0]} - {days[-1]} ({len(days)} sesji), "
-                      f"spolek z danymi: {len(universe)}",
-                      f"Okazji spelniajacych filtry: {len(sig)}, z wybiciem: {int(sig['traded'].sum())}", ""]
-        section(f"== A: swieca wejscia liczona {label} ==", sig, days, lines, out_dir, f"5m_{mode}")
-        signal_quality(sig, lines)
-
-    if any(pathlib.Path(args.dane_1m).glob("*.csv.gz")):
-        first = True
-        for mode, label in modes:
-            sig = build_signals(universe, Params(intrabar=mode), args.dane_1m)
-            days = sorted(sig.loc[sig["res"] == "1m", "date"].unique())
-            sig = sig[sig["date"].isin(days)]
-            if first:
+    labels = dict(pessimistic="PESYMISTYCZNIE", optimistic="OPTYMISTYCZNIE")
+    lines, seen = [], set()
+    for part, mode, sig, days, n_tickers in runs(args.dane, args.dane_1m):
+        if part not in seen:
+            seen.add(part)
+            if part == "A":
+                lines += [f"CZESC A - swiece 5-min: {days[0]} - {days[-1]} ({len(days)} sesji), "
+                          f"spolek z danymi: {n_tickers}",
+                          f"Okazji spelniajacych filtry: {len(sig)}, z wybiciem: {int(sig['traded'].sum())}", ""]
+            else:
                 lines += [f"CZESC B - przebieg transakcji na swiecach 1-min: {days[0]} - {days[-1]} "
                           f"({len(days)} sesji)", "Wybrane spolki bez danych 1-min licza sie na swiecach 5-min.", ""]
-                first = False
-            section(f"== B: swieca wejscia liczona {label} ==", sig, days, lines, out_dir, f"1m_{mode}")
-            signal_quality(sig[sig["res"] == "1m"], lines, skip=2)  # 1-min mamy tylko dla wybranych spolek
+        res = "5m" if part == "A" else "1m"
+        section(f"== {part}: swieca wejscia liczona {labels[mode]} ==", sig, days, lines, out_dir, f"{res}_{mode}")
+        # w czesci B swiece 1-min mamy tylko dla wybranych spolek, stad skip
+        lines += signal_lines(signal_quality(sig, 0) if part == "A" else signal_quality(sig[sig["res"] == "1m"], 2))
 
     report = "\n".join(lines)
     print(report)

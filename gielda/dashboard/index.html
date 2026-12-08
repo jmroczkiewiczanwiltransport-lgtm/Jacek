@@ -1,0 +1,365 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.gd{display:flex;flex-direction:column;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.gd-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.gd-lead{font-size:var(--cds-font-size-heading);margin:var(--cds-gap-sm) 0 0;max-width:60em}
+.gd-note{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:var(--cds-gap-xs) 0 0}
+.gd-controls{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md)}
+.gd-field{display:flex;flex-direction:column;gap:var(--cds-gap-xs);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);min-width:0;max-width:100%}
+.gd-field .dash-select{max-width:100%}
+.gd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--cds-gap-md)}
+.gd-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.gd-kpi-label{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.gd-kpi-value{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin:var(--cds-gap-xs) 0;min-height:1.2em;white-space:nowrap}
+.gd-kpi-sub{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.gd-h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0}
+.gd-sub{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:var(--cds-gap-xs) 0 var(--cds-gap-md)}
+.gd-legend{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-bottom:var(--cds-gap-sm)}
+.gd-swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.gd-dash{display:inline-block;width:18px;border-top:2px dashed var(--cds-chart-reference);margin-right:6px;vertical-align:middle}
+.gd-chart{position:relative;min-height:280px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.gd-chart svg{display:block}
+.gd-chart .gd-tick{font-size:var(--cds-font-size-caption);fill:var(--cds-text-secondary);font-variant-numeric:tabular-nums}
+.gd-chart .gd-val{font-size:var(--cds-font-size-caption);fill:var(--color-fg);font-variant-numeric:tabular-nums}
+.gd-chart .gd-name{font-size:var(--cds-font-size-caption);fill:var(--color-fg)}
+.gd-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:var(--cds-pad-sm);font-size:var(--cds-font-size-caption);color:var(--color-fg);white-space:nowrap;z-index:2}
+.gd-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--cds-gap-md)}
+.gd-scroll{overflow:auto;max-height:420px}
+.gd-table{width:100%;border-collapse:collapse;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.gd-table th{text-align:left;font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);position:sticky;top:0;background:var(--color-panel)}
+.gd-table th,.gd-table td{padding:6px 12px 6px 0;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.gd-table .n{text-align:right}
+.gd-table td.w{white-space:normal;min-width:14em}
+.gd-details{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.gd-details li{margin:4px 0}
+</style>
+<div class='gd'>
+<header id='naglowek'>
+<h1 class='gd-title'>Strategia wybicia z otwarcia: wyniki backtestu</h1>
+<p class='gd-lead'>W wybranym układzie strategia kończy okres z wynikiem <b data-draw='lead-wynik'>—</b> po <b data-draw='lead-transakcje'>—</b> transakcjach. Dodatni wynik ma <b data-draw='lead-dodatnie' data-source='dodatnie'>—</b> z <b data-draw='lead-przebiegi' data-source='przebiegi'>—</b> policzonych przebiegów.</p>
+<p class='gd-note'>To symulacja na danych historycznych (akcje USA, notowania Yahoo Finance), a nie wynik rzeczywistego rachunku.</p>
+</header>
+<div class='gd-controls' id='filtry'>
+<label class='gd-field'>Dane<select class='dash-select' data-filter='czesc' aria-label='Dane'><option value='B' selected>Świece 1-minutowe (krótszy okres, dokładniejsze)</option><option value='A'>Świece 5-minutowe (dłuższy okres)</option></select></label>
+<label class='gd-field'>Świeca wejścia liczona<select class='dash-select' data-filter='tryb' aria-label='Świeca wejścia liczona'><option value='pes' selected>pesymistycznie</option><option value='opt'>optymistycznie</option></select></label>
+<label class='gd-field'>Wariant rachunku<select class='dash-select' data-draw='sel-wariant' aria-label='Wariant rachunku' data-source='warianty'></select></label>
+</div>
+<section class='gd-kpis' id='kpi'>
+<div class='gd-card' id='karta-wynik'><div class='gd-kpi-label'>Wynik</div><div class='gd-kpi-value dash-skeleton' data-draw='kpi-wynik'>—</div><div class='gd-kpi-sub'><span data-draw='kpi-usd'>—</span> USD przy kapitale <span data-draw='kpi-start'>—</span> USD</div></div>
+<div class='gd-card' id='karta-transakcje'><div class='gd-kpi-label'>Transakcje</div><div class='gd-kpi-value dash-skeleton' data-draw='kpi-transakcje'>—</div><div class='gd-kpi-sub'>w <span data-draw='kpi-sesje'>—</span> sesjach, od <span data-draw='kpi-od'>—</span> do <span data-draw='kpi-do'>—</span></div></div>
+<div class='gd-card' id='karta-trafnosc'><div class='gd-kpi-label'>Trafność</div><div class='gd-kpi-value dash-skeleton' data-draw='kpi-trafnosc'>—</div><div class='gd-kpi-sub'>odsetek transakcji zakończonych zyskiem</div></div>
+<div class='gd-card' id='karta-r'><div class='gd-kpi-label'>Średni wynik transakcji</div><div class='gd-kpi-value dash-skeleton' data-draw='kpi-r'>—</div><div class='gd-kpi-sub'>R to ryzyko jednej transakcji, czyli odległość do stop lossa; statystyka t: <span data-draw='kpi-t'>—</span></div></div>
+<div class='gd-card' id='karta-obsuniecie'><div class='gd-kpi-label'>Największe obsunięcie</div><div class='gd-kpi-value dash-skeleton' data-draw='kpi-obsuniecie'>—</div><div class='gd-kpi-sub'>największy spadek kapitału od szczytu</div></div>
+<div class='gd-card' id='karta-koszty'><div class='gd-kpi-label'>Koszty</div><div class='gd-kpi-value dash-skeleton' data-draw='kpi-koszty'>—</div><div class='gd-kpi-sub'>prowizje i opłaty giełdowe; poślizg jest już w cenach</div></div>
+</section>
+<section class='gd-card' id='sekcja-kapital'>
+<h2 class='gd-h2'>Kapitał na koniec każdej sesji</h2>
+<p class='gd-sub'>W USD, dla wybranego wariantu. Rzeczywisty przebieg leży między dwiema liniami, bo w świecy wejścia nie widać kolejności zdarzeń.</p>
+<div data-source='kapital'>
+<div class='gd-legend'><span><i class='gd-swatch' data-series='0'></i>świeca wejścia liczona pesymistycznie</span><span><i class='gd-swatch' data-series='1'></i>optymistycznie</span><span><i class='gd-dash'></i>kapitał początkowy</span></div>
+<div class='gd-chart dash-skeleton' data-draw='chart-kapital'></div>
+</div>
+</section>
+<div class='gd-grid2'>
+<section class='gd-card' id='sekcja-warianty'>
+<h2 class='gd-h2'>Wynik każdego wariantu</h2>
+<p class='gd-sub'>W procentach kapitału, dla wybranych danych: od założenia pesymistycznego do optymistycznego.</p>
+<div data-source='warianty'>
+<div class='gd-legend'><span><i class='gd-swatch' data-series='0'></i>pesymistycznie</span><span><i class='gd-swatch' data-series='1'></i>optymistycznie</span></div>
+<div class='gd-chart dash-skeleton' data-draw='chart-warianty'></div>
+</div>
+</section>
+<section class='gd-card' id='sekcja-rozklad'>
+<h2 class='gd-h2'>Rozkład wyników transakcji</h2>
+<p class='gd-sub'>Liczba transakcji wybranego przebiegu według wyniku w R (wielokrotność ryzyka jednej transakcji).</p>
+<div data-source='transakcje'>
+<div class='gd-chart dash-skeleton' data-draw='chart-rozklad'></div>
+</div>
+</section>
+</div>
+<section class='gd-card' id='sekcja-sygnal'>
+<h2 class='gd-h2'>Jakość sygnału przed prowizją</h2>
+<p class='gd-sub'>Średni wynik jednej transakcji w R, po poślizgu i przed prowizją, dla wybranych danych i założenia. Statystyka t o wartości bezwzględnej poniżej około dwóch oznacza wynik nieodróżnialny od przypadku.</p>
+<div class='gd-scroll'><table class='gd-table' data-source='sygnal' data-row-key='id'><thead><tr><th data-field='grupa'>Grupa spółek</th><th class='n' data-field='transakcje'>Transakcje</th><th class='n' data-field='trafnosc_pct'>Trafność</th><th class='n' data-field='sredni_r'>Średni R</th><th class='n' data-field='t_stat'>Statystyka t</th></tr></thead><tbody data-draw='tab-sygnal'></tbody></table></div>
+</section>
+<section class='gd-card' id='sekcja-transakcje'>
+<h2 class='gd-h2'>Transakcje wybranego przebiegu</h2>
+<p class='gd-sub'>Ceny i wynik w USD, wynik po prowizjach. Godziny według czasu nowojorskiego.</p>
+<div class='gd-scroll'><table class='gd-table' data-source='transakcje' data-row-key='id'><thead><tr><th data-field='data'>Data</th><th data-field='spolka'>Spółka</th><th data-field='kierunek'>Kierunek</th><th class='n' data-field='rvol'>Wolumen względny</th><th data-field='godz_wejscia'>Wejście o</th><th class='n' data-field='wejscie'>Cena wejścia</th><th data-field='godz_wyjscia'>Wyjście o</th><th class='n' data-field='wyjscie'>Cena wyjścia</th><th data-field='powod'>Powód wyjścia</th><th class='n' data-field='akcje'>Akcje</th><th class='n' data-field='wynik_usd'>Wynik</th><th class='n' data-field='r'>R</th></tr></thead><tbody data-draw='tab-transakcje'></tbody></table></div>
+</section>
+<details class='gd-details' id='zalozenia'><summary>Reguły strategii, koszty i ograniczenia testu</summary>
+<ul>
+<li>Zakres otwarcia to pierwsza świeca 5-minutowa sesji. Kierunek transakcji jest zgodny z tą świecą, a wejście następuje zleceniem stop tuż za jej zakresem.</li>
+<li>Każdego dnia grane są spółki o najwyższym wolumenie względnym, czyli wolumenie pierwszej świecy w stosunku do średniej z poprzednich sesji.</li>
+<li>Stop loss leży w odległości jednej dziesiątej średniego dziennego zakresu wahań (ATR) od ceny wejścia. Pozycja jest zamykana na stopie albo na końcu sesji.</li>
+<li>Koszty: prowizja Interactive Brokers w taryfie tiered, szacunkowe opłaty giełdowe oraz poślizg na każdej realizacji.</li>
+<li>Okres testu jest krótki i obejmuje jeden okres rynkowy, więc wynik nie przesądza o strategii w żadną stronę.</li>
+<li>Notowania pochodzą z Yahoo Finance, które nie jest oficjalnym źródłem danych giełdowych.</li>
+<li>Założenie pesymistyczne przyjmuje, że w świecy wejścia cena najpierw sięgnęła stopa. Optymistyczne przyjmuje stop tylko wtedy, gdy jest pewny.</li>
+</ul>
+</details>
+</div>
+<script>
+const S = {czesc: 'B', tryb: 'pes', wariant: 'konto2'};
+const TRYBY = ['pes', 'opt'];
+const TRYB_NAZWA = {pes: 'pesymistycznie', opt: 'optymistycznie'};
+const DRAWN = [];
+const reg = (name, fn) => { DRAWN.push(name); dash.draw(name, fn); };
+const redraw = () => DRAWN.forEach((n) => dash.draw(n));
+const runId = () => `${S.czesc}-${S.tryb}-${S.wariant}`;
+const nf = (v, d = 0, sign = false) => (v == null ? '—' : Number(v).toLocaleString('pl-PL', {minimumFractionDigits: d, maximumFractionDigits: d, signDisplay: sign ? 'exceptZero' : 'auto'}));
+const pct = (v) => `${nf(v, 1, true)}%`;
+const day = (s) => { const [y, m, d] = String(s).split('-'); return `${d}.${m}.${y}`; };
+const parseDay = d3.utcParse('%Y-%m-%d');
+const fmtDay = d3.utcFormat('%d.%m');
+const fmtFull = d3.utcFormat('%d.%m.%Y');
+
+dash.calc('dodatnie', {inputs: ['warianty'], title: 'Przebiegi z dodatnim wynikiem', description: 'Liczba przebiegów backtestu, w których wynik procentowy jest większy od zera.', fn: (warianty) => warianty.filter((w) => Number(w.wynik_pct) > 0).length});
+dash.calc('przebiegi', {inputs: ['warianty'], title: 'Liczba przebiegów', description: 'Liczba wszystkich policzonych przebiegów backtestu.', fn: (warianty) => warianty.length});
+
+function pending(el, ...ds) {
+  if (ds.some((d) => d.status === 'loading')) return true;
+  el.classList.remove('dash-skeleton');
+  if (ds.every((d) => d.status === 'ok')) return false;
+  el.textContent = ds.some((d) => d.status === 'error') ? 'Nie udało się wczytać danych.' : '—';
+  return true;
+}
+
+function value(name, field, fmt, tone) {
+  reg(name, (el) => {
+    const w = dash.data('warianty');
+    if (pending(el, w)) return;
+    const row = w.data.find((r) => r.id === runId());
+    if (!row || row[field] == null) { el.textContent = '—'; return; }
+    const s = document.createElement('span');
+    s.dataset.source = 'warianty';
+    s.dataset.field = field;
+    s.dataset.where = `id=${row.id}`;
+    s.textContent = fmt(row[field]);
+    if (tone) s.style.color = Number(row[field]) > 0 ? 'var(--color-ok)' : Number(row[field]) < 0 ? 'var(--color-bad)' : '';
+    el.replaceChildren(s);
+  });
+}
+
+function calcValue(name, id) {
+  reg(name, (el) => {
+    const c = dash.data(id);
+    if (c.status === 'loading') return;
+    el.textContent = c.status === 'ok' && c.data != null ? nf(c.data) : '—';
+  });
+}
+
+value('lead-wynik', 'wynik_pct', pct, true);
+value('lead-transakcje', 'transakcje', (v) => nf(v));
+calcValue('lead-dodatnie', 'dodatnie');
+calcValue('lead-przebiegi', 'przebiegi');
+value('kpi-wynik', 'wynik_pct', pct, true);
+value('kpi-usd', 'wynik_usd', (v) => nf(v, 0, true));
+value('kpi-start', 'kapital_start', (v) => nf(v));
+value('kpi-transakcje', 'transakcje', (v) => nf(v));
+value('kpi-sesje', 'sesje', (v) => nf(v));
+value('kpi-od', 'od', day);
+value('kpi-do', 'do', day);
+value('kpi-trafnosc', 'trafnosc_pct', (v) => `${nf(v)}%`);
+value('kpi-r', 'sredni_r', (v) => `${nf(v, 2, true)} R`, true);
+value('kpi-t', 't_stat', (v) => nf(v, 1, true));
+value('kpi-obsuniecie', 'max_obsuniecie_pct', (v) => `${nf(v, 1)}%`);
+value('kpi-koszty', 'koszty_usd', (v) => `${nf(v)} USD`);
+
+dash.draw('sel-wariant', (sel) => {
+  const w = dash.data('warianty');
+  if (w.status !== 'ok') return;
+  const seen = new Map();
+  w.data.forEach((r) => seen.set(r.wariant, r.nazwa));
+  if (!seen.size) return;
+  sel.replaceChildren(...[...seen].map(([k, n]) => new Option(n, k)));
+  if (!seen.has(S.wariant)) S.wariant = [...seen.keys()][0];
+  sel.value = S.wariant;
+  sel.onchange = () => { S.wariant = sel.value; redraw(); };
+});
+
+document.querySelectorAll('.gd [data-filter]').forEach((sel) => {
+  if (sel.value) S[sel.dataset.filter] = sel.value;
+  sel.addEventListener('change', () => { S[sel.dataset.filter] = sel.value; redraw(); });
+});
+document.querySelectorAll('.gd .gd-swatch').forEach((sw) => { sw.style.background = dash.colors[Number(sw.dataset.series) || 0]; });
+
+function tipFor(el) {
+  const t = document.createElement('div');
+  t.className = 'gd-tip';
+  t.hidden = true;
+  el.append(t);
+  return {
+    show(lines, x, y) {
+      t.replaceChildren(...lines.map((l) => { const d = document.createElement('div'); d.textContent = l; return d; }));
+      t.hidden = false;
+      t.style.left = `${Math.max(0, Math.min(el.clientWidth - t.offsetWidth, x + 12))}px`;
+      t.style.top = `${Math.max(0, y - t.offsetHeight - 10)}px`;
+    },
+    hide() { t.hidden = true; },
+  };
+}
+
+function measure(svg, labels) {
+  const t = svg.append('text').attr('class', 'gd-tick');
+  let m = 0;
+  labels.forEach((l) => { t.text(l); m = Math.max(m, t.node().getComputedTextLength()); });
+  t.remove();
+  return m;
+}
+
+function frame(el, height, label) {
+  const svg = d3.create('svg').attr('width', el.clientWidth).attr('height', height).attr('role', 'img').attr('aria-label', label);
+  el.replaceChildren(svg.node());
+  return svg;
+}
+
+function fit(text, maxW) {
+  const node = text.node();
+  let s = text.text();
+  while (s.length > 4 && node.getComputedTextLength() > maxW) { s = s.slice(0, -2); text.text(`${s}…`); }
+}
+
+reg('chart-kapital', (el) => {
+  const k = dash.data('kapital');
+  const w = dash.data('warianty');
+  if (pending(el, k, w)) return;
+  const base = w.data.find((r) => r.id === runId());
+  const series = TRYBY.map((t, i) => ({t, color: dash.colors[i], pts: k.data.filter((r) => r.przebieg === `${S.czesc}-${t}-${S.wariant}`).map((r) => ({d: parseDay(r.data), v: Number(r.kapital)}))}));
+  if (!base || !series[0].pts.length) { el.textContent = 'Brak danych dla tego wyboru.'; return; }
+  const W = el.clientWidth;
+  const H = 280;
+  const start = Number(base.kapital_start);
+  const svg = frame(el, H, 'Kapitał na koniec każdej sesji przy założeniu pesymistycznym i optymistycznym');
+  const y = d3.scaleLinear().domain(d3.extent(series.flatMap((s) => s.pts.map((p) => p.v)).concat(start))).nice(5);
+  const yt = y.ticks(5);
+  const m = {l: measure(svg, yt.map((v) => nf(v))) + 12, r: 20, t: 10, b: 26};
+  y.range([H - m.b, m.t]);
+  const pts = series[0].pts;
+  const x = d3.scaleUtc().domain(d3.extent(pts, (p) => p.d)).range([m.l, W - m.r]);
+  svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'gd-tick').attr('x', m.l - 8).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text((v) => nf(v));
+  const xt = x.ticks(Math.max(2, Math.floor((W - m.l - m.r) / 90)));
+  svg.append('g').selectAll('text').data(xt).join('text').attr('class', 'gd-tick').attr('x', (d) => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').text((d) => fmtDay(d));
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(start)).attr('y2', y(start)).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '4 4');
+  const line = d3.line().x((p) => x(p.d)).y((p) => y(p.v));
+  series.forEach((s) => { svg.append('path').attr('d', line(s.pts)).style('fill', 'none').style('stroke', s.color).style('stroke-width', 2); });
+  const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)').style('display', 'none');
+  const tip = tipFor(el);
+  const bis = d3.bisector((p) => p.d).center;
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', Math.max(0, W - m.l - m.r)).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const i = bis(pts, x.invert(d3.pointer(ev)[0]));
+      const px = x(pts[i].d);
+      rule.attr('x1', px).attr('x2', px).style('display', null);
+      tip.show([fmtFull(pts[i].d), ...series.map((s) => `${TRYB_NAZWA[s.t]}: ${s.pts[i] ? nf(s.pts[i].v) : '—'} USD`)], px, y(pts[i].v));
+    })
+    .on('pointerleave', () => { rule.style('display', 'none'); tip.hide(); });
+});
+
+reg('chart-warianty', (el) => {
+  const w = dash.data('warianty');
+  if (pending(el, w)) return;
+  const keys = [...new Set(w.data.map((r) => r.wariant))];
+  const rows = keys.map((key) => ({key, pes: w.data.find((r) => r.id === `${S.czesc}-pes-${key}`), opt: w.data.find((r) => r.id === `${S.czesc}-opt-${key}`)})).filter((r) => r.pes && r.opt);
+  if (!rows.length) { el.textContent = 'Brak danych dla tego wyboru.'; return; }
+  const W = el.clientWidth;
+  const rowH = 56;
+  const m = {t: 4, b: 26};
+  const H = m.t + rows.length * rowH + m.b;
+  const svg = frame(el, H, 'Wynik procentowy każdego wariantu przy założeniu pesymistycznym i optymistycznym');
+  const pad = measure(svg, rows.flatMap((r) => [pct(r.pes.wynik_pct), pct(r.opt.wynik_pct)])) + 18;
+  const x = d3.scaleLinear().domain(d3.extent(rows.flatMap((r) => [Number(r.pes.wynik_pct), Number(r.opt.wynik_pct)]).concat(0))).nice(4).range([pad, Math.max(pad + 10, W - pad)]);
+  const xt = x.ticks(Math.max(2, Math.floor((W - 2 * pad) / 70)));
+  svg.append('g').selectAll('line').data(xt).join('line').attr('x1', (v) => x(v)).attr('x2', (v) => x(v)).attr('y1', m.t).attr('y2', H - m.b).style('stroke', (v) => (v === 0 ? 'var(--cds-chart-reference)' : 'var(--cds-chart-grid)'));
+  svg.append('g').selectAll('text').data(xt).join('text').attr('class', 'gd-tick').attr('x', (v) => x(v)).attr('y', H - 6).attr('text-anchor', 'middle').text((v) => `${nf(v)}%`);
+  const tip = tipFor(el);
+  rows.forEach((r, i) => {
+    const y0 = m.t + i * rowH;
+    const cy = y0 + 38;
+    const a = x(Number(r.pes.wynik_pct));
+    const b = x(Number(r.opt.wynik_pct));
+    const g = svg.append('g');
+    const name = g.append('text').attr('class', 'gd-name').attr('x', 0).attr('y', y0 + 16).style('font-weight', r.key === S.wariant ? 'var(--cds-font-weight-medium)' : null).text(r.pes.nazwa);
+    fit(name, W);
+    g.append('line').attr('x1', a).attr('x2', b).attr('y1', cy).attr('y2', cy).style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 3);
+    g.append('circle').attr('cx', a).attr('cy', cy).attr('r', 5).style('fill', dash.colors[0]);
+    g.append('circle').attr('cx', b).attr('cy', cy).attr('r', 5).style('fill', dash.colors[1]);
+    const left = a <= b ? r.pes : r.opt;
+    const right = a <= b ? r.opt : r.pes;
+    if (Math.abs(b - a) >= 2) g.append('text').attr('class', 'gd-val').attr('x', Math.min(a, b) - 9).attr('y', cy).attr('dy', '0.32em').attr('text-anchor', 'end').text(pct(left.wynik_pct));
+    g.append('text').attr('class', 'gd-val').attr('x', Math.max(a, b) + 9).attr('y', cy).attr('dy', '0.32em').text(pct(right.wynik_pct));
+    g.append('rect').attr('x', 0).attr('y', y0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+      .on('pointermove', (ev) => { const p = d3.pointer(ev, el); tip.show([r.pes.nazwa, `pesymistycznie: ${pct(r.pes.wynik_pct)}`, `optymistycznie: ${pct(r.opt.wynik_pct)}`], p[0], p[1]); })
+      .on('pointerleave', () => tip.hide());
+  });
+});
+
+reg('chart-rozklad', (el) => {
+  const t = dash.data('transakcje');
+  if (pending(el, t)) return;
+  const rs = t.data.filter((r) => r.przebieg === runId() && r.r != null).map((r) => Number(r.r));
+  if (!rs.length) { el.textContent = 'Brak transakcji dla tego wyboru.'; return; }
+  const lo = Math.floor(d3.min(rs));
+  const hi = Math.max(lo + 1, Math.ceil(d3.max(rs)));
+  const bins = d3.bin().domain([lo, hi]).thresholds(d3.range(lo + 1, hi))(rs);
+  const W = el.clientWidth;
+  const H = 280;
+  const svg = frame(el, H, 'Liczba transakcji według wyniku w jednostkach ryzyka');
+  const y = d3.scaleLinear().domain([0, d3.max(bins, (b) => b.length)]).nice(4);
+  const yt = y.ticks(4).filter(Number.isInteger);
+  const m = {l: measure(svg, yt.map((v) => nf(v))) + 12, r: 12, t: 20, b: 26};
+  y.range([H - m.b, m.t]);
+  const x = d3.scaleLinear().domain([lo, hi]).range([m.l, W - m.r]);
+  svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'gd-tick').attr('x', m.l - 8).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text((v) => nf(v));
+  const xt = x.ticks(Math.max(2, Math.min(hi - lo, Math.floor((W - m.l - m.r) / 44)))).filter(Number.isInteger);
+  svg.append('g').selectAll('text').data(xt).join('text').attr('class', 'gd-tick').attr('x', (v) => x(v)).attr('y', H - 6).attr('text-anchor', 'middle').text((v) => nf(v));
+  const bw = x(lo + 1) - x(lo);
+  svg.append('g').selectAll('rect').data(bins).join('rect').attr('x', (b) => x(b.x0) + 1).attr('width', Math.max(1, bw - 2)).attr('y', (b) => y(b.length)).attr('height', (b) => y(0) - y(b.length)).style('fill', dash.colors[0]);
+  if (lo < 0 && hi > 0) svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '4 4');
+  if (bw >= 18) svg.append('g').selectAll('text').data(bins.filter((b) => b.length)).join('text').attr('class', 'gd-val').attr('x', (b) => x(b.x0) + bw / 2).attr('y', (b) => y(b.length) - 5).attr('text-anchor', 'middle').text((b) => nf(b.length));
+  const tip = tipFor(el);
+  svg.append('g').selectAll('rect').data(bins).join('rect').attr('x', (b) => x(b.x0)).attr('width', Math.max(1, bw)).attr('y', m.t).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev, b) => { const p = d3.pointer(ev, el); tip.show([`wynik od ${nf(b.x0)} do ${nf(b.x1)} R`, `transakcji: ${nf(b.length)}`], p[0], p[1]); })
+    .on('pointerleave', () => tip.hide());
+});
+
+function cell(text, cls) {
+  const td = document.createElement('td');
+  if (cls) td.className = cls;
+  td.textContent = text;
+  return td;
+}
+
+function fill(tb, d, rows, cols) {
+  if (d.status === 'loading') return;
+  if (d.status !== 'ok' || !rows.length) {
+    const tr = document.createElement('tr');
+    const td = cell(d.status === 'error' ? 'Nie udało się wczytać danych.' : d.status === 'ok' ? 'Brak wierszy dla tego wyboru.' : '—');
+    td.colSpan = cols.length;
+    tr.append(td);
+    tb.replaceChildren(tr);
+    return;
+  }
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr');
+    tr.dataset.key = r.id;
+    tr.append(...cols.map(([f, cls]) => cell(f(r), cls)));
+    return tr;
+  }));
+}
+
+reg('tab-sygnal', (tb) => {
+  const s = dash.data('sygnal');
+  const rows = s.status === 'ok' ? s.data.filter((r) => r.zestaw === `${S.czesc}-${S.tryb}`) : [];
+  fill(tb, s, rows, [[(r) => r.grupa, 'w'], [(r) => nf(r.transakcje), 'n'], [(r) => `${nf(r.trafnosc_pct)}%`, 'n'], [(r) => nf(r.sredni_r, 2, true), 'n'], [(r) => nf(r.t_stat, 1, true), 'n']]);
+});
+
+reg('tab-transakcje', (tb) => {
+  const t = dash.data('transakcje');
+  const rows = t.status === 'ok' ? t.data.filter((r) => r.przebieg === runId()) : [];
+  fill(tb, t, rows, [[(r) => day(r.data)], [(r) => r.spolka], [(r) => r.kierunek], [(r) => nf(r.rvol, 1), 'n'], [(r) => r.godz_wejscia], [(r) => nf(r.wejscie, 2), 'n'], [(r) => r.godz_wyjscia], [(r) => nf(r.wyjscie, 2), 'n'], [(r) => r.powod], [(r) => nf(r.akcje), 'n'], [(r) => nf(r.wynik_usd, 2, true), 'n'], [(r) => nf(r.r, 2, true), 'n']]);
+});
+</script>
