@@ -1,0 +1,58 @@
+CZESC A - swiece 5-min: 2026-10-06 - 2026-12-08 (45 sesji), spolek z danymi: 660
+Okazji spelniajacych filtry: 22112, z wybiciem: 18564
+
+== A: swieca wejscia liczona PESYMISTYCZNIE ==
+wariant | transakcje | wynik_usd | wynik_pct | trafnosc_pct | sredni_r | t_stat | profit_factor | max_obsuniecie_pct | koszty_usd
+Twoje konto: 2000 USD, gotowkowy, tylko long, 2 spolki | 70 | -235 | -11.7% | 6% | -1.19 | -6.6 | 0.20 | 11.7% | 56
+Twoje konto: 2000 USD, gotowkowy, tylko long, 1 spolka | 36 | -160 | -8.0% | 8% | -0.83 | -2.4 | 0.45 | 8.8% | 34
+2000 USD, margin 2x, long i short, 2 spolki | 67 | -356 | -17.8% | 9% | -0.80 | -3.3 | 0.36 | 18.2% | 65
+Uklad z badania: 25 000 USD, dzwignia 4x, long i short, 20 spolek | 726 | -8879 | -35.5% | 8% | -0.78 | -11.3 | 0.32 | 35.7% | 921
+
+jakosc sygnalu | transakcje | trafnosc | sredni R | t_stat
+wszystkie spolki po filtrach | 18564 | 11% | -0.51 | -32.3
+RVOL >= 1 | 5912 | 9% | -0.59 | -20.6
+20 najwyzszych RVOL, long i short | 726 | 8% | -0.69 | -10.0
+5 najwyzszych RVOL, long i short | 175 | 9% | -0.61 | -3.8
+2 najwyzsze RVOL, tylko long | 70 | 6% | -0.89 | -5.0
+
+== A: swieca wejscia liczona OPTYMISTYCZNIE ==
+wariant | transakcje | wynik_usd | wynik_pct | trafnosc_pct | sredni_r | t_stat | profit_factor | max_obsuniecie_pct | koszty_usd
+Twoje konto: 2000 USD, gotowkowy, tylko long, 2 spolki | 70 | -222 | -11.1% | 7% | -1.12 | -5.8 | 0.23 | 11.1% | 56
+Twoje konto: 2000 USD, gotowkowy, tylko long, 1 spolka | 36 | -160 | -8.0% | 8% | -0.83 | -2.4 | 0.45 | 8.8% | 34
+2000 USD, margin 2x, long i short, 2 spolki | 67 | -285 | -14.2% | 13% | -0.60 | -2.2 | 0.48 | 15.1% | 66
+Uklad z badania: 25 000 USD, dzwignia 4x, long i short, 20 spolek | 726 | -3669 | -14.7% | 15% | -0.23 | -2.1 | 0.73 | 16.4% | 990
+
+jakosc sygnalu | transakcje | trafnosc | sredni R | t_stat
+wszystkie spolki po filtrach | 18564 | 20% | +0.04 | +1.7
+RVOL >= 1 | 5912 | 18% | +0.08 | +1.9
+20 najwyzszych RVOL, long i short | 726 | 15% | -0.15 | -1.3
+5 najwyzszych RVOL, long i short | 175 | 14% | -0.16 | -0.7
+2 najwyzsze RVOL, tylko long | 70 | 7% | -0.82 | -4.3
+
+CZESC B - przebieg transakcji na swiecach 1-min: 2026-11-09 - 2026-12-08 (21 sesji)
+Wybrane spolki bez danych 1-min licza sie na swiecach 5-min.
+
+== B: swieca wejscia liczona PESYMISTYCZNIE ==
+wariant | transakcje | wynik_usd | wynik_pct | trafnosc_pct | sredni_r | t_stat | profit_factor | max_obsuniecie_pct | koszty_usd
+Twoje konto: 2000 USD, gotowkowy, tylko long, 2 spolki | 33 | -84 | -4.2% | 9% | -0.86 | -2.3 | 0.46 | 5.1% | 27
+Twoje konto: 2000 USD, gotowkowy, tylko long, 1 spolka | 17 | -8 | -0.4% | 18% | -0.21 | -0.3 | 0.95 | 4.4% | 17
+2000 USD, margin 2x, long i short, 2 spolki | 34 | -58 | -2.9% | 18% | -0.24 | -0.5 | 0.81 | 5.7% | 35
+Uklad z badania: 25 000 USD, dzwignia 4x, long i short, 20 spolek | 343 | -2638 | -10.6% | 15% | -0.33 | -2.4 | 0.66 | 11.8% | 488
+
+jakosc sygnalu | transakcje | trafnosc | sredni R | t_stat
+20 najwyzszych RVOL, long i short | 343 | 15% | -0.26 | -1.9
+5 najwyzszych RVOL, long i short | 84 | 17% | -0.04 | -0.1
+2 najwyzsze RVOL, tylko long | 33 | 9% | -0.61 | -1.6
+
+== B: swieca wejscia liczona OPTYMISTYCZNIE ==
+wariant | transakcje | wynik_usd | wynik_pct | trafnosc_pct | sredni_r | t_stat | profit_factor | max_obsuniecie_pct | koszty_usd
+Twoje konto: 2000 USD, gotowkowy, tylko long, 2 spolki | 33 | -84 | -4.2% | 9% | -0.86 | -2.3 | 0.46 | 5.1% | 27
+Twoje konto: 2000 USD, gotowkowy, tylko long, 1 spolka | 17 | -8 | -0.4% | 18% | -0.21 | -0.3 | 0.95 | 4.4% | 17
+2000 USD, margin 2x, long i short, 2 spolki | 34 | -42 | -2.1% | 21% | -0.19 | -0.4 | 0.86 | 4.9% | 35
+Uklad z badania: 25 000 USD, dzwignia 4x, long i short, 20 spolek | 343 | -1830 | -7.3% | 17% | -0.15 | -1.0 | 0.77 | 9.3% | 491
+
+jakosc sygnalu | transakcje | trafnosc | sredni R | t_stat
+20 najwyzszych RVOL, long i short | 343 | 17% | -0.08 | -0.5
+5 najwyzszych RVOL, long i short | 84 | 19% | +0.03 | +0.1
+2 najwyzsze RVOL, tylko long | 33 | 9% | -0.61 | -1.6
+
