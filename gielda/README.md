@@ -50,6 +50,7 @@ Wymaga Pythona 3 z `pandas`. Dane trafiają do `dane/` (poza repozytorium).
 
 | Plik | Zawartość |
 |---|---|
+| `PRZEKAZANIE.md` | stan projektu, decyzje i otwarte sprawy dla kolejnej sesji |
 | `universe.txt` | lista spółek |
 | `pobierz_dane.py` | pobieranie notowań z Yahoo |
 | `backtest.py` | silnik strategii, portfel, raport |
