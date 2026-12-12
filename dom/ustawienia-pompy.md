@@ -1417,6 +1417,27 @@ Lekcja na przyszłość: test na atrapie z pustą historią nie mógł tego zła
 Testy obciążeniowe trzeba robić na pliku o rozmiarze z produkcji —
 `dom/testy` tego jeszcze nie robią.
 
+### 12.12.2026, 20:23 — blokada CWU wyłączona na zimę
+
+Wieczorem zimna woda w kranie. Ekran główny sterownika o 20:19: **CWU 13,6 °C**
+przy nastawie 45, kłódka przy kranie zamknięta, pompa 4,1 kW na ogrzewanie domu,
+na zewnątrz −1,2 °C. Ten sam scenariusz co 28.10: zbiornik opróżniony albo
+wystygły po 15:00, a blokada nie pozwala go dogrzać do 10:00 następnego dnia.
+
+Jacek wyłączył na stronie `PAGE118` przełącznik **„Blokada ogrzewania CWU poza
+harmonogram dozwolona"** (puste kółko = wyłączona). O 20:23 kłódka otwarta,
+godziny 10:00–15:00 zostały wpisane bez zmian. Wkrótce potem woda z kranu
+bardzo gorąca — pompa dogrzała zbiornik. Nastawa CWU zostaje **45 °C**.
+
+Uzasadnienie: w grudniu panele prawie nic nie dają, więc blokada nie przesuwa
+grzania wody na prąd z dachu, a odbiera ciepłą wodę na całą noc po każdej
+wieczornej kąpieli. **Włączyć z powrotem w marcu**, gdy wrócą nadwyżki.
+
+Przy okazji widoczne: na stronie `PAGE117` przełącznik **„Harmonogram
+temperatury wody grzewczej dozwolony" jest wyłączony** (puste kółko) — notatki
+wyżej mówią „włączony, ale bezczynny". Stan faktyczny ze zrzutu z 12.12 wygrywa;
+nie ruszamy.
+
 ## Do zrobienia
 
 - [ ] **Przed sezonem (wrzesień):** podnieść nastawę pokojową z 15,3 °C (ustawienie
@@ -1431,6 +1452,8 @@ Testy obciążeniowe trzeba robić na pliku o rozmiarze z produkcji —
       Pierwotne uzasadnienie poniżej zachowane dla porządku: zimą nie ma
       nadwyżki z paneli, a wymuszanie 45 °C wody to sam gorszy COP bez zysku.
 - [ ] **Marzec:** włączyć go z powrotem.
+- [ ] **Marzec:** włączyć z powrotem blokadę CWU poza harmonogramem (`PAGE118`),
+      wyłączoną 12.12.2026 na zimę. Godziny 10:00–15:00 są wpisane.
 - [ ] **Zima:** odśnieżać panele. Kilowatogodzina ze stycznia była warta 0,68 zł,
       z lipca 0,00 zł — zimowa produkcja jest najcenniejsza w roku.
 

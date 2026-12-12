@@ -269,7 +269,7 @@ górnym rogu prowadzi do harmonogramów, **termometr** do krzywej grzewczej,
 | Harmonogram | Strona | Stan | Godziny | Wartość |
 |---|---|---|---|---|
 | Temperatury wody grzewczej | `PAGE117.XML` | włączony, **bezczynny** | codziennie **10:00–15:00** | 45,0 °C |
-| Blokada ogrzewania CWU poza harmonogramem | `PAGE118.XML` | **włączona** | codziennie **10:00–15:00** | CWU 45,0 °C |
+| Blokada ogrzewania CWU poza harmonogramem | `PAGE118.XML` | **wyłączona od 12.12.2026 na zimę** (włączyć w marcu) | codziennie **10:00–15:00** | CWU 45,0 °C |
 | Temperatury pokojowej (obieg 1) | — | **wyłączony** | stare okna wieczorne, patrz niżej | 19,0–20,0 °C |
 
 **Okna przesunięte z 10:00 na 11:00 dnia 18.10.2026.** O dziesiątej w październiku
